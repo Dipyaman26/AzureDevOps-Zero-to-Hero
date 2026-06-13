@@ -45,6 +45,8 @@ The following resources will be provisioned:
 ``` bash
 
 #!/bin/bash
+set -euo pipefail
+
 REGION="westus"
 RGP="day11-demo-rg"
 CLUSTER_NAME="day11-demo-cluster"
@@ -52,23 +54,30 @@ ACR_NAME="day11demoacr"
 SQLSERVER="day11-demo-sqlserver"
 DB="mhcdb"
 
+# Create Resource group
+az group create --name $RGP --location $REGION \
+  || { echo "ERROR: Failed to create resource group '$RGP'"; exit 1; }
 
- #Create Resource group
- az group create --name $RGP --location $REGION
+# Deploy AKS
+az aks create --resource-group $RGP --name $CLUSTER_NAME --enable-addons monitoring --generate-ssh-keys --location $REGION \
+  || { echo "ERROR: Failed to create AKS cluster '$CLUSTER_NAME'"; exit 1; }
 
-#Deploy AKS
-az aks create --resource-group $RGP --name $CLUSTER_NAME --enable-addons monitoring --generate-ssh-keys --location $REGION
+# Deploy ACR
+az acr create --resource-group $RGP --name $ACR_NAME --sku Standard --location $REGION \
+  || { echo "ERROR: Failed to create ACR '$ACR_NAME'"; exit 1; }
 
-#Deploy ACR
-az acr create --resource-group $RGP --name $ACR_NAME --sku Standard --location $REGION
+# Authenticate with ACR to AKS
+az aks update -n $CLUSTER_NAME -g $RGP --attach-acr $ACR_NAME \
+  || { echo "ERROR: Failed to attach ACR to AKS cluster"; exit 1; }
 
-#Authenticate with ACR to AKS
-az aks update -n $CLUSTER_NAME -g $RGP --attach-acr $ACR_NAME
+# Create SQL Server and DB
+az sql server create -l $REGION -g $RGP -n $SQLSERVER -u sqladmin -p P2ssw0rd1234 \
+  || { echo "ERROR: Failed to create SQL Server '$SQLSERVER'"; exit 1; }
 
-#Create SQL Server and DB
-az sql server create -l $REGION -g $RGP -n $SQLSERVER -u sqladmin -p P2ssw0rd1234
+az sql db create -g $RGP -s $SQLSERVER -n $DB --service-objective S0 \
+  || { echo "ERROR: Failed to create SQL Database '$DB'"; exit 1; }
 
-az sql db create -g $RGP -s $SQLSERVER -n $DB --service-objective S0
+echo "All resources provisioned successfully."
 
 ```
 
@@ -108,9 +117,9 @@ https://github.com/piyushsachdeva/MyHealthClinic-AKS
 
 ## Destroy the resources at the end of the demo
 
-```
+```bash
 #!/bin/bash
-
+set -uo pipefail
 
 # Set environment variables
 REGION="westus"
@@ -120,53 +129,79 @@ ACR_NAME="day11demoacr"
 SQLSERVER="day11-demo-sqlserver"
 DB="mhcdb"
 
+EXIT_CODE=0
+
 # Function to handle errors
 handle_error() {
-    echo "Error: $1"
-    exit 1
+    echo "ERROR: $1" >&2
+    EXIT_CODE=1
 }
 
-# Function to check if the resource exists
+# Function to check if a resource exists by querying its ID.
+# Returns 0 if the resource exists, 1 otherwise.
+# Distinguishes between "not found" and unexpected errors.
 resource_exists() {
-    az resource show --ids $1 &> /dev/null
+    local resource_id
+    resource_id=$("$@" 2>/dev/null)
+    local rc=$?
+    if [ $rc -ne 0 ] || [ -z "$resource_id" ]; then
+        return 1
+    fi
+    return 0
 }
 
 # Delete Azure Kubernetes Service (AKS)
-if resource_exists $(az aks show --resource-group $RGP --name $CLUSTER_NAME --query id --output tsv); then
-    az aks delete --resource-group $RGP --name $CLUSTER_NAME || handle_error "Failed to delete AKS."
+if resource_exists az aks show --resource-group "$RGP" --name "$CLUSTER_NAME" --query id --output tsv; then
+    az aks delete --resource-group "$RGP" --name "$CLUSTER_NAME" --yes --no-wait \
+      || handle_error "Failed to delete AKS cluster '$CLUSTER_NAME'."
+    echo "AKS cluster deletion initiated."
 else
-    echo "AKS not found. Skipping deletion."
+    echo "AKS cluster '$CLUSTER_NAME' not found. Skipping deletion."
 fi
 
 # Delete Azure Container Registry (ACR)
-if resource_exists $(az acr show --name $ACR_NAME --resource-group $RGP --query id --output tsv); then
-    az acr delete --name $ACR_NAME --resource-group $RGP || handle_error "Failed to delete ACR."
+if resource_exists az acr show --name "$ACR_NAME" --resource-group "$RGP" --query id --output tsv; then
+    az acr delete --name "$ACR_NAME" --resource-group "$RGP" --yes \
+      || handle_error "Failed to delete ACR '$ACR_NAME'."
+    echo "ACR deleted."
 else
-    echo "ACR not found. Skipping deletion."
+    echo "ACR '$ACR_NAME' not found. Skipping deletion."
 fi
 
 # Delete SQL Database
-if resource_exists $(az sql db show --resource-group $RGP --server $SQLSERVER --name $DB --query id --output tsv); then
-    az sql db delete --resource-group $RGP --server $SQLSERVER --name $DB || handle_error "Failed to delete SQL Database."
+if resource_exists az sql db show --resource-group "$RGP" --server "$SQLSERVER" --name "$DB" --query id --output tsv; then
+    az sql db delete --resource-group "$RGP" --server "$SQLSERVER" --name "$DB" --yes \
+      || handle_error "Failed to delete SQL Database '$DB'."
+    echo "SQL Database deleted."
 else
-    echo "SQL Database not found. Skipping deletion."
+    echo "SQL Database '$DB' not found. Skipping deletion."
 fi
 
 # Delete SQL Server
-if resource_exists $(az sql server show --resource-group $RGP --name $SQLSERVER --query id --output tsv); then
-    az sql server delete --resource-group $RGP --name $SQLSERVER || handle_error "Failed to delete SQL Server."
+if resource_exists az sql server show --resource-group "$RGP" --name "$SQLSERVER" --query id --output tsv; then
+    az sql server delete --resource-group "$RGP" --name "$SQLSERVER" --yes \
+      || handle_error "Failed to delete SQL Server '$SQLSERVER'."
+    echo "SQL Server deleted."
 else
-    echo "SQL Server not found. Skipping deletion."
+    echo "SQL Server '$SQLSERVER' not found. Skipping deletion."
 fi
 
 # Delete Resource Group
-if resource_exists $(az group show --name $RGP --query id --output tsv); then
-    az group delete --name $RGP || handle_error "Failed to delete Resource Group."
+if resource_exists az group show --name "$RGP" --query id --output tsv; then
+    az group delete --name "$RGP" --yes --no-wait \
+      || handle_error "Failed to delete Resource Group '$RGP'."
+    echo "Resource Group deletion initiated."
 else
-    echo "Resource Group not found. Skipping deletion."
+    echo "Resource Group '$RGP' not found. Skipping deletion."
 fi
 
-echo "Resources successfully deleted."
+if [ $EXIT_CODE -eq 0 ]; then
+    echo "All resource deletions completed successfully."
+else
+    echo "Some deletions failed. Check the errors above." >&2
+fi
+
+exit $EXIT_CODE
 
 ```
 
