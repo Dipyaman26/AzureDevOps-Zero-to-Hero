@@ -7,16 +7,7 @@
 
 ## Explain a typical structure of an Azure DevOps Pipeline
 
-![image](https://github.com/piyushsachdeva/AzureDevOps-Zero-to-Hero/assets/40286378/ca03a698-fd46-4cc3-90ee-a9db5d945d0d)
-
-- A trigger tells a Pipeline to run. It could be CI or Scheduled, manual(if not specified), or after another build finishes.
-- A pipeline is made up of one or more stages. A pipeline can deploy to one or more environments.
-- A stage organizes jobs in a pipeline, and each stage can have one or more jobs.
-- Each job runs on one agent, such as Ubuntu, Windows, macOS, etc. A job can also be agentless.
-- Each agent runs a job that contains one or more steps.
-- A step can be a task or script and is the smallest building block of a pipeline.
-- A task is a pre-packaged script that acts, such as invoking a REST API or publishing a build artifact.
-- An artifact is a collection of files or packages published by a run.
+> **See the full pipeline structure reference here:** [Pipeline Structure](../shared/pipeline-structure.md)
 
 ## Which Deployment Strategy are you using in your organization? Explain the CICD flow:
 
@@ -57,16 +48,7 @@ Any other limitations of Microsoft-hosted agents?
 
 Multistage Docker Build
 
-```
-FROM node:18-alpine AS installer
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY . .
-RUN npm run build
-FROM nginx:latest AS deployer
-COPY --from=installer /app/build /usr/share/nginx/html
-```
+> **See the full Dockerfile and explanation here:** [Multi-stage Dockerfile](../shared/multistage-dockerfile.md)
 ## Explain some of the Azure DevOps Best Practices:
 
 Check out this [repo](https://github.com/piyushsachdeva/AzureDevOps-Zero-to-Hero/blob/main/Day15/README.md) and Day15 Video
