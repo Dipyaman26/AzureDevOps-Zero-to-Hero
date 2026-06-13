@@ -45,13 +45,8 @@ The following resources will be provisioned:
 ``` bash
 
 #!/bin/bash
-REGION="westus"
-RGP="day11-demo-rg"
-CLUSTER_NAME="day11-demo-cluster"
-ACR_NAME="day11demoacr"
-SQLSERVER="day11-demo-sqlserver"
-DB="mhcdb"
-
+# Source shared infrastructure variables
+source "$(dirname "$0")/../shared/day11-infra-env.sh"
 
  #Create Resource group
  az group create --name $RGP --location $REGION
@@ -111,14 +106,8 @@ https://github.com/piyushsachdeva/MyHealthClinic-AKS
 ```
 #!/bin/bash
 
-
-# Set environment variables
-REGION="westus"
-RGP="day11-demo-rg"
-CLUSTER_NAME="day11-demo-cluster"
-ACR_NAME="day11demoacr"
-SQLSERVER="day11-demo-sqlserver"
-DB="mhcdb"
+# Source shared infrastructure variables
+source "$(dirname "$0")/../shared/day11-infra-env.sh"
 
 # Function to handle errors
 handle_error() {

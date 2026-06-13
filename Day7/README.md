@@ -10,10 +10,7 @@ You can import the below repo to clone the Nike landing page sample website code
 
 https://github.com/piyushsachdeva/nike_landing_page.git
 
-**Note:** You must set the app settings as below to disable all file caching:
-
-*  WEBSITE_DYNAMIC_CACHE=0
-*  WEBSITE_LOCAL_CACHE_OPTION=Never
+**Note:** You must configure Azure App Service settings to disable file caching. See [App Service Settings](../shared/azure-app-service-settings.md) for details.
   
 
 ## Architectural diagram used in the video
