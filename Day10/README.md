@@ -124,12 +124,17 @@ stages:
         scriptType: 'bash'
         scriptLocation: 'inlineScript'
         inlineScript: |
+          # NOTE: Avoid passing registry credentials inline. Use a
+          # secure pipeline variable or Azure Key Vault reference
+          # instead of hardcoding --registry-username/--registry-password.
+          # Better yet, use a managed identity for ACR authentication:
+          #   az container create ... --acr-identity <managed-identity-id>
           az container create \
           --name day10app \
           --resource-group day10-demo \
           --image $(containerRegistry)/$(imageRepository):$(tag) \
           --registry-login-server $(containerRegistry) \
-          --registry-username day10demo  \
-          --registry-password XXXX \
+          --registry-username $(registryUsername) \
+          --registry-password $(registryPassword) \
           --dns-name-label aci-demo-piyush101
 ```

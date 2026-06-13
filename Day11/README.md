@@ -66,7 +66,12 @@ az acr create --resource-group $RGP --name $ACR_NAME --sku Standard --location $
 az aks update -n $CLUSTER_NAME -g $RGP --attach-acr $ACR_NAME
 
 #Create SQL Server and DB
-az sql server create -l $REGION -g $RGP -n $SQLSERVER -u sqladmin -p P2ssw0rd1234
+# IMPORTANT: Never hardcode passwords in scripts. Pass them via environment
+# variables or prompt at runtime. For example:
+#   export SQL_ADMIN_PASSWORD=$(openssl rand -base64 16)
+# Or prompt interactively:
+#   read -s -p "Enter SQL admin password: " SQL_ADMIN_PASSWORD
+az sql server create -l $REGION -g $RGP -n $SQLSERVER -u sqladmin -p "$SQL_ADMIN_PASSWORD"
 
 az sql db create -g $RGP -s $SQLSERVER -n $DB --service-objective S0
 

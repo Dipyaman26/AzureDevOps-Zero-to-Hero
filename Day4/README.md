@@ -92,7 +92,7 @@ stages:
     - task: AzureRmWebAppDeployment@4
       inputs:
         ConnectionType: 'AzureRM'
-        azureSubscription: 'Tech Tutorials With Piyush (9e9c27ce-e0c8-4171-a368-ad16977ec849)'
+        azureSubscription: '<Your Azure service connection name>'
         appType: 'webAppLinux'
         WebAppName: 'TechTutorialsWithPiyush'
         packageForLinux: '$(System.ArtifactsDirectory)/drop'

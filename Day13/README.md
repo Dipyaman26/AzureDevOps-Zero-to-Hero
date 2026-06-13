@@ -35,7 +35,9 @@ variables:
 
   # Environment name
   environmentName: '<Function App Name>'
-  system.debug: true
+  # WARNING: Set system.debug to true ONLY for temporary troubleshooting.
+  # Debug mode can leak secret values into pipeline logs.
+  # system.debug: true
 
   # Agent VM image name
   vmImageName: 'ubuntu-latest'
